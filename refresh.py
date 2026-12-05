@@ -65,11 +65,34 @@ def general_config():
     return config
 
 
+def combined_config(general, adult):
+    combined = dict(general)
+    known_keys = {site.get("key") for site in general["sites"]}
+    sites = list(general["sites"])
+    for number, site in enumerate(adult["sites"], start=1):
+        key = f"zxlik-adult-{number}-{site.get('key') or 'site'}"
+        while key in known_keys:
+            key += "-zxlik"
+        known_keys.add(key)
+        sites.append({**site, "key": key})
+    combined["sites"] = sites
+
+    for field in ("lives", "parses", "rules", "flags", "ads"):
+        entries = list(general.get(field) or [])
+        for entry in adult.get(field) or []:
+            if entry not in entries:
+                entries.append(entry)
+        if entries:
+            combined[field] = entries
+    return combined
+
+
 def main():
     adult = fetch_config(ADULT)
     general = general_config()
     write_config("zxlik-adult-mytv.json", adult)
     write_config("mytv-general.json", general)
+    write_config("mytv-all.json", combined_config(general, adult))
 
 
 if __name__ == "__main__":
