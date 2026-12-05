@@ -1,0 +1,36 @@
+name: Refresh MyTV subscription
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/refresh.yml
+      - refresh.py
+  workflow_dispatch:
+  schedule:
+    - cron: '43 20 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-mytv-subscription
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 refresh.py
+      - name: Publish updated configuration
+        run: |
+          git add zxlik-adult-mytv.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh MyTV subscription'
+          git push origin HEAD:main
