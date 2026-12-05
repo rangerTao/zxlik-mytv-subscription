@@ -2,13 +2,15 @@ import json
 from pathlib import Path
 from urllib.request import urlopen
 
-SOURCE = "https://zxlik.github.io/tvbox-config/config.adult.json"
-OUTPUT = Path(__file__).with_name("zxlik-adult-mytv.json")
+ADULT = "https://zxlik.github.io/tvbox-config/config.adult.json"
+CN_FAST = "https://longge83.github.io/tvbox-merged/tvbox-cn-fast.json"
+HARVESTER = "https://raw.githubusercontent.com/wwen1333/tvbox-source-harvester/main/output/tvbox.json"
+CHINESE_LIVE = "https://iptv-org.github.io/iptv/languages/zho.m3u"
 MAX_BYTES = 8 * 1024 * 1024
 
 
-def main():
-    with urlopen(SOURCE, timeout=30) as response:
+def fetch_config(source):
+    with urlopen(source, timeout=30) as response:
         body = response.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("Upstream configuration exceeds the download limit")
@@ -30,10 +32,44 @@ def main():
     ):
         raise ValueError("Unexpected flags format in upstream configuration")
 
+    return config
+
+
+def write_config(filename, config):
+    output = Path(__file__).with_name(filename)
     contents = json.dumps(config, ensure_ascii=False, indent=2) + "\n"
-    temporary = OUTPUT.with_suffix(".tmp")
+    temporary = output.with_suffix(".tmp")
     temporary.write_text(contents, encoding="utf-8")
-    temporary.replace(OUTPUT)
+    temporary.replace(output)
+
+
+def general_config():
+    config = fetch_config(CN_FAST)
+    sites = config["sites"]
+    known_apis = {site.get("api", "").rstrip("/") for site in sites}
+    known_keys = {site.get("key") for site in sites}
+    for site in fetch_config(HARVESTER)["sites"]:
+        api = site.get("api", "").rstrip("/")
+        key = "harvester-" + str(site.get("key", ""))
+        if site.get("type") not in (0, 1) or not api.startswith(("http://", "https://")):
+            continue
+        if api in known_apis or key in known_keys:
+            continue
+        sites.append({**site, "key": key})
+        known_apis.add(api)
+        known_keys.add(key)
+
+    lives = config.setdefault("lives", [])
+    if not any(live.get("url") == CHINESE_LIVE for live in lives):
+        lives.append({"name": "IPTV-org 中文频道", "type": 0, "url": CHINESE_LIVE})
+    return config
+
+
+def main():
+    adult = fetch_config(ADULT)
+    general = general_config()
+    write_config("zxlik-adult-mytv.json", adult)
+    write_config("mytv-general.json", general)
 
 
 if __name__ == "__main__":
