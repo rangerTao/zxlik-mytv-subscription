@@ -45,12 +45,8 @@
       "filterable": 1
     },
     {
-      "key": "奥斯卡",
       "name": "奥斯卡资源|AV",
-      "type": 1,
-      "api": "https://aosikazy.com/api.php/provide/vod/",
-      "searchable": 1,
-      "changeable": 1
+      "api": "https://aosikazy.com/api.php/provide/vod/"
     },
     {
       "name": "奶香香|AV",
@@ -69,8 +65,12 @@
       "group": "影视"
     },
     {
+      "key": "探探",
       "name": "探探资源|AV",
-      "api": "https://apittzy.com/api.php/provide/vod/"
+      "type": 1,
+      "api": "https://apittzy.com/api.php/provide/vod/",
+      "searchable": 1,
+      "changeable": 1
     },
     {
       "name": "森林资源|AV",
